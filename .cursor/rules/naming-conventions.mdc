@@ -1,0 +1,189 @@
+---
+description: Convenciones de nombres — LexClient Frontend
+globs: src/**/*.tsx, src/**/*.ts
+alwaysApply: true
+---
+
+# Convenciones de nombres LexClient
+
+## Archivos
+
+| Qué | Formato | Ejemplo |
+|---|---|---|
+| Componente React | PascalCase | `CaseList.tsx`, `LoginForm.tsx` |
+| Custom hook | camelCase con prefijo `use` | `useCases.ts`, `useAuth.ts` |
+| Store Zustand | camelCase con sufijo `.store` | `session.store.ts`, `ui.store.ts` |
+| Módulo de API | camelCase con sufijo `.api` | `cases.api.ts`, `auth.api.ts` |
+| Tipos e interfaces | camelCase con sufijo `.types` | `case.types.ts`, `user.types.ts` |
+| Utilidades | camelCase | `formatDate.ts`, `cn.ts` |
+| Página Next.js | siempre `page.tsx` | `app/(dashboard)/cases/page.tsx` |
+| Layout Next.js | siempre `layout.tsx` | `app/(dashboard)/layout.tsx` |
+
+---
+
+## Componentes
+
+```typescript
+// ✅ PascalCase, nombre describe qué renderiza
+export function CaseList() { ... }
+export function CaseCard() { ... }
+export function UrgentBanner() { ... }
+export function LoginForm() { ... }
+
+// ❌ Nombres genéricos o con prefijos innecesarios
+export function List() { ... }
+export function ComponentCaseCard() { ... }
+export function index() { ... }
+```
+
+### Props interfaces
+```typescript
+// ✅ Nombre del componente + Props
+interface CaseCardProps { ... }
+interface LoginFormProps { ... }
+
+// ❌
+interface Props { ... }
+interface ICardProps { ... }
+```
+
+---
+
+## Hooks
+
+```typescript
+// ✅ Siempre prefijo use, nombre describe qué orquesta
+export function useCases() { ... }
+export function useDeadlines() { ... }
+export function useAuth() { ... }
+export function usePermissions() { ... }
+
+// ❌
+export function getCases() { ... }      // no es un hook
+export function caseHook() { ... }      // sin prefijo use
+export function useGetCasesData() { ... } // redundante
+```
+
+---
+
+## Stores Zustand
+
+```typescript
+// ✅ Nombre del hook exportado: use + Nombre + Store
+export const useSessionStore = create<SessionState & SessionActions>()(...)
+export const useUIStore = create<UIState & UIActions>()(...)
+export const useCalendarStore = create<CalendarState & CalendarActions>()(...)
+
+// Interfaces del store: Nombre + State y Nombre + Actions
+interface SessionState { ... }
+interface SessionActions { ... }
+
+// ❌
+export const sessionStore = create(...)       // sin prefijo use
+export const useStore = create(...)           // nombre genérico
+interface ISessionStore { ... }               // prefijo I innecesario
+```
+
+---
+
+## Módulos de API
+
+```typescript
+// ✅ Nombre del dominio + Api, exportado como objeto
+export const casesApi = {
+  getAll: (...) => ...,
+  getById: (...) => ...,
+  create: (...) => ...,
+  update: (...) => ...,
+  remove: (...) => ...,
+}
+
+// Métodos: verbos descriptivos en camelCase
+getAll, getById, create, update, remove, uploadFile, generateUrl
+
+// ❌
+export const CasesApi = { ... }           // PascalCase para objetos
+export const cases_api = { ... }          // snake_case
+export const getCases = () => ...         // función suelta, no agrupada
+fetchCases, postCase, deleteCase          // fetch/post/delete como prefijos
+```
+
+---
+
+## Tipos e interfaces
+
+```typescript
+// ✅ Interfaces de dominio en PascalCase, sin prefijo I
+export interface Case { ... }
+export interface User { ... }
+export interface Deadline { ... }
+
+// ✅ DTOs con sufijo Dto
+export interface CreateCaseDto { ... }
+export interface UpdateCaseDto { ... }
+
+// ✅ Tipos de unión para enums del dominio
+export type CaseStatus = 'active' | 'archived' | 'closed'
+export type UserRole = 'owner' | 'abogado' | 'pasante'
+export type PlanType = 'free' | 'pro' | 'premium'
+
+// ✅ Tipo de retorno de hook con sufijo Return
+export interface UseCasesReturn { ... }
+
+// ❌
+export interface ICase { ... }            // prefijo I innecesario
+export interface caseInterface { ... }    // camelCase, sufijo innecesario
+export type CASE_STATUS = ...             // UPPER_CASE para tipos
+```
+
+---
+
+## Variables y funciones
+
+```typescript
+// ✅ camelCase para variables y funciones
+const urgentCases = ...
+const isUpgradeRequired = ...
+function handleSubmit() { ... }
+function formatDeadlineDate() { ... }
+
+// ✅ Booleanos con prefijo is, has, can, should
+const isLoading = ...
+const hasDeadlines = ...
+const canCreateCase = ...
+const shouldShowBanner = ...
+
+// ✅ Handlers de eventos con prefijo handle
+function handleSubmit() { ... }
+function handleFilterChange() { ... }
+function handleCaseSelect(id: string) { ... }
+
+// ❌
+const UrgentCases = ...                   // PascalCase para variables
+const loading = ...                       // booleano sin prefijo is/has
+function submit() { ... }                 // handler sin prefijo handle
+function on_filter_change() { ... }       // snake_case
+```
+
+---
+
+## Constantes
+
+```typescript
+// ✅ UPPER_SNAKE_CASE solo para constantes verdaderamente globales e inmutables
+export const MAX_FILE_SIZE_MB = 20
+export const FREE_PLAN_CASE_LIMIT = 5
+export const SIGNED_URL_TTL_SECONDS = 3600
+
+// ❌ UPPER_SNAKE_CASE para cualquier const
+const FILTERS = useUIStore(s => s.caseFilters)   // no es una constante global
+const USER = useSessionStore(s => s.user)         // no es una constante global
+```
+
+---
+
+## Ante la duda — preguntar antes de nombrar
+
+- No sabés si algo es un componente o un hook → preguntar
+- El nombre que se te ocurre no encaja en ningún patrón de esta guía → preguntar
+- Querés usar una convención diferente por alguna razón → preguntar y justificar

@@ -1,0 +1,132 @@
+---
+description: Estructura de carpetas y ubicación de archivos — LexClient Frontend
+globs: src/**/*.tsx, src/**/*.ts
+alwaysApply: true
+---
+
+# Estructura de archivos LexClient
+
+## Mapa de carpetas
+
+```
+src/
+├── app/                        → Solo rutas Next.js y layouts
+│   ├── (auth)/                 → Rutas públicas (login, accept-invite)
+│   │   └── login/
+│   │       └── page.tsx
+│   ├── (dashboard)/            → Rutas protegidas
+│   │   ├── layout.tsx          → Layout con sidebar y protección de ruta
+│   │   ├── cases/
+│   │   │   └── page.tsx
+│   │   └── deadlines/
+│   │       └── page.tsx
+│   ├── layout.tsx              → Layout raíz (providers)
+│   └── page.tsx                → Redirect a /cases o /login
+│
+├── components/                 → Componentes UI puros, sin lógica de negocio
+│   ├── auth/
+│   ├── cases/
+│   ├── deadlines/
+│   └── ui/                     → Componentes base reutilizables (shadcn o propios)
+│
+└── lib/                        → Toda la lógica de la aplicación
+    ├── api-client.ts           → Instancia única de Axios
+    ├── api/                    → Módulos de API por dominio
+    │   ├── cases.api.ts
+    │   ├── deadlines.api.ts
+    │   └── auth.api.ts
+    ├── hooks/                  → Custom hooks por dominio
+    │   ├── useAuth.ts
+    │   ├── usePermissions.ts
+    │   ├── useCases.ts
+    │   ├── useTasks.ts
+    │   └── useDeadlines.ts
+    ├── stores/                 → Stores Zustand
+    │   ├── session.store.ts
+    │   ├── ui.store.ts
+    │   └── calendar.store.ts
+    └── types/                  → Tipos e interfaces del dominio
+        ├── case.types.ts
+        ├── deadline.types.ts
+        └── user.types.ts
+```
+
+---
+
+## Reglas de ubicación
+
+### `app/`
+- Solo contiene `page.tsx`, `layout.tsx`, `loading.tsx`, `error.tsx`
+- NO contiene lógica de negocio
+- NO contiene componentes reutilizables
+- Una página solo importa componentes de `components/` y hooks de `lib/hooks/`
+
+```typescript
+// ✅ app/(dashboard)/cases/page.tsx
+import { CaseList } from '@/components/cases/CaseList'
+export default function CasesPage() {
+  return <CaseList />
+}
+
+// ❌ Lógica de negocio en una página
+export default function CasesPage() {
+  const [cases, setCases] = useState([])
+  useEffect(() => { fetch('/api/cases').then(...) }, [])
+  return <div>{cases.map(...)}</div>
+}
+```
+
+### `components/`
+- Un componente por archivo
+- El archivo se llama igual que el componente: `CaseList.tsx` exporta `CaseList`
+- NO importa stores directamente
+- NO importa `api-client` ni módulos de api
+- Puede importar hooks de `lib/hooks/`
+- Puede importar otros componentes de `components/`
+- Puede importar tipos de `lib/types/`
+
+### `lib/hooks/`
+- Un hook por archivo
+- El archivo se llama igual que el hook: `useCases.ts` exporta `useCases`
+- Puede importar stores de `lib/stores/`
+- Puede importar módulos de api de `lib/api/`
+- NO importa componentes
+
+### `lib/stores/`
+- Un store por archivo
+- Solo estado y acciones puras
+- NO importa módulos de api ni hooks
+
+### `lib/api/`
+- Un archivo por dominio (cases, deadlines, auth, etc.)
+- Solo importa `api-client.ts` y tipos de `lib/types/`
+- NO importa hooks ni stores
+
+### `lib/types/`
+- Las interfaces y tipos del dominio viven acá
+- Son la fuente de verdad de los tipos — no se redefinen en otros archivos
+- Se nombran con el sufijo `.types.ts`
+
+---
+
+## Dónde va cada cosa — tabla rápida
+
+| Qué | Dónde |
+|---|---|
+| Página / ruta | `app/(dashboard)/[módulo]/page.tsx` |
+| Componente UI | `components/[módulo]/NombreComponente.tsx` |
+| Custom hook | `lib/hooks/useNombre.ts` |
+| Store Zustand | `lib/stores/nombre.store.ts` |
+| Llamadas a la API | `lib/api/nombre.api.ts` |
+| Tipos e interfaces | `lib/types/nombre.types.ts` |
+| Cliente Axios | `lib/api-client.ts` (único, no duplicar) |
+| Componentes base / UI kit | `components/ui/` |
+
+---
+
+## Ante la duda — preguntar antes de crear un archivo
+
+- No sabés si algo va en `components/` o en `app/` → preguntar
+- Querés crear un archivo de utilidades → preguntar dónde corresponde
+- Querés agregar una carpeta nueva que no está en este mapa → preguntar
+- El tipo que necesitás no existe en `lib/types/` → preguntar antes de definirlo inline

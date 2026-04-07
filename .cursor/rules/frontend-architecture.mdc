@@ -1,0 +1,140 @@
+---
+description: Arquitectura frontend LexClient — Separation of Concerns
+globs: src/**/*.tsx, src/**/*.ts
+alwaysApply: true
+---
+
+# Reglas de arquitectura frontend LexClient
+
+## Principio base — de dónde viene el estado
+
+- Estado del servidor → TanStack Query
+- Estado del cliente → Zustand
+- Estado efímero local → useState / useReducer
+
+El flujo es siempre unidireccional y en este orden:
+
+```
+Componente (UI)
+    ↓
+Hook (lógica y orquestación)
+    ↓               ↓
+Zustand Store    TanStack Query
+(estado cliente) (estado servidor → API)
+```
+
+---
+
+## Reglas por capa
+
+### Componente (UI)
+- NUNCA importa un store directamente — siempre a través de un hook
+- NUNCA hace fetch ni llama a la API directamente
+- NUNCA tiene lógica de negocio: sin .filter(), .map() con cálculos, sin ifs basados en rol o plan
+- Solo renderiza y dispara eventos
+- Si necesita un dato derivado (urgentCases, overdue, canCreate), lo recibe ya calculado desde el hook
+
+### Hook
+- Es el único puente entre el componente y el store/API
+- Orquesta TanStack Query (datos del servidor) + Zustand (estado del cliente)
+- Toda la lógica derivada vive acá: filtros, cálculos, flags de permisos
+- No renderiza nada
+- No guarda estado propio salvo useState/useReducer para estado efímero local
+
+### Store (Zustand)
+- Solo estado y acciones puras
+- NUNCA hace fetch ni tiene efectos secundarios
+- NUNCA llama a la API
+- useSessionStore es el único store que otros hooks pueden leer entre módulos
+- Si dos stores necesitan comunicarse, la solución es un hook que combine ambos — nunca un store que lea a otro
+
+### TanStack Query
+- Maneja todo lo que viene del servidor
+- Si el dato está en la base de datos, no está en Zustand
+- Las mutaciones actualizan el store solo en onSuccess, nunca antes
+- Invalidar el cache es la forma correcta de refrescar datos tras una mutación
+
+---
+
+## Stores existentes y su scope
+
+| Store | Scope | Quién lo puede leer |
+|---|---|---|
+| useSessionStore | Global | Cualquier hook que necesite user, role o plan |
+| useUIStore | Global | useCases (filtros), sidebar, layout |
+| useCalendarStore | Local — módulo agenda | Solo useDeadlines |
+
+---
+
+## Cuándo NO crear un store
+
+| Situación | Solución correcta |
+|---|---|
+| Modal abierto/cerrado | useState local |
+| Tab activo dentro de una pantalla | useState local |
+| Datos que vienen de la API | TanStack Query |
+| Lista de casos, tareas, vencimientos | TanStack Query |
+| Filtros que persisten entre visitas | useUIStore |
+| Vista activa del calendario | useCalendarStore |
+
+---
+
+## Ejemplos correctos e incorrectos
+
+```typescript
+// ✅ Componente consume hook — nunca el store directamente
+const { cases, urgentCases, canCreate } = useCases()
+
+// ❌ Componente importa store directamente
+const cases = useUIStore(s => s.cases)
+
+// ✅ Lógica derivada en el hook
+const { pending, overdue } = useTasks(caseId)
+
+// ❌ Lógica derivada en el componente
+const overdue = tasks.filter(t => new Date(t.dueDate) < now)
+
+// ✅ Datos del servidor en TanStack Query
+const { data: cases } = useQuery({ queryKey: ['cases'], queryFn: casesApi.getAll })
+
+// ❌ Datos del servidor en Zustand
+set({ cases: await casesApi.getAll() })
+
+// ✅ Cross-módulo permitido — leer sesión desde otro hook
+const { role, user } = useSessionStore()
+
+// ❌ Cross-módulo no permitido — store leyendo otro store
+const filters = useUIStore(s => s.caseFilters) // dentro de un store
+```
+
+---
+
+## Regla de permisos y plan
+
+- Toda la lógica de permisos vive en usePermissions()
+- Toda la lógica de plan (isPro, canUseAI, canExportPDF) vive en useAuth()
+- Un componente NUNCA evalúa role === 'admin' ni plan === 'pro' directamente
+- Si cambia el modelo de roles, solo se toca usePermissions — en ningún otro lugar
+
+```typescript
+// ✅
+const { canCreateCase, canDeleteCase } = usePermissions()
+
+// ❌
+if (role === 'admin') { ... } // en un componente
+```
+
+---
+
+## Ante la duda — preguntar antes de implementar
+
+Antes de tomar cualquiera de estas decisiones, preguntar explícitamente:
+
+- Crear un store nuevo → preguntar si el estado realmente cruza pantallas o si alcanza con useState
+- Agregar lógica a un componente → preguntar si no corresponde al hook
+- Hacer fetch desde un componente → preguntar cuál es el hook correspondiente
+- Leer un store desde otro store → preguntar, casi siempre la respuesta es no
+- Agregar un campo al store que viene de la API → preguntar, casi siempre va en TanStack Query
+- Cualquier decisión de arquitectura que no esté cubierta explícitamente acá → preguntar
+
+No asumir. No tomar el camino más corto si viola alguna de estas reglas.

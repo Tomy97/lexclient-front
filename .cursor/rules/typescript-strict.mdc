@@ -1,0 +1,172 @@
+---
+description: Reglas de TypeScript estricto — LexClient Frontend
+globs: src/**/*.tsx, src/**/*.ts
+alwaysApply: true
+---
+
+# Reglas de TypeScript
+
+## Principio base
+
+Los tipos son la documentación ejecutable del proyecto.
+Un tipo mal definido o evitado con `any` es un bug esperando aparecer en runtime.
+
+---
+
+## Reglas estrictas
+
+### Prohibido
+- `any` — en cualquier contexto, sin excepciones
+- `as NombreTipo` para forzar un tipo que TypeScript no puede inferir solo
+- `// @ts-ignore` y `// @ts-expect-error` sin una explicación explícita de por qué
+- Redefinir una interfaz del dominio en un archivo distinto a `lib/types/`
+- Tipos inline en props de componentes para modelos del dominio (Case, User, Deadline, etc.)
+
+### Obligatorio
+- Todas las funciones tienen tipos de retorno explícitos si TypeScript no puede inferirlos
+- Los tipos del dominio viven en `lib/types/` y se importan desde ahí
+- Las props de componentes tienen su interface definida en el mismo archivo del componente
+- Los errores de Axios se tipan, no se usan como `unknown` sin narrowing
+
+---
+
+## Tipos del dominio
+
+Los modelos principales están en `lib/types/`. Son la fuente de verdad.
+
+```typescript
+// ✅ lib/types/case.types.ts — definición única
+export interface Case {
+  id: string
+  title: string
+  description: string | null
+  status: CaseStatus
+  studioId: string
+  assignedTo: string | null
+  createdBy: string
+  createdAt: string
+  updatedAt: string
+  daysUntilDeadline: number
+}
+
+export type CaseStatus = 'active' | 'archived' | 'closed'
+
+export interface CreateCaseDto {
+  title: string
+  description?: string
+  assignedTo?: string
+}
+
+export interface CaseFilters {
+  status?: CaseStatus | 'all'
+  assignedTo?: string | null
+}
+```
+
+```typescript
+// ✅ Importar desde lib/types/
+import type { Case, CaseStatus } from '@/lib/types/case.types'
+
+// ❌ Redefinir el tipo inline
+const [cases, setCases] = useState<{ id: string; title: string }[]>([])
+```
+
+---
+
+## Props de componentes
+
+```typescript
+// ✅ Interface en el mismo archivo, nombrada [Componente]Props
+interface CaseCardProps {
+  case: Case
+  onSelect: (id: string) => void
+}
+
+export function CaseCard({ case: caseData, onSelect }: CaseCardProps) { ... }
+
+// ❌ Props inline
+export function CaseCard({ case, onSelect }: { case: any; onSelect: Function }) { ... }
+```
+
+---
+
+## Manejo de errores de Axios
+
+```typescript
+// ✅ Narrowing correcto del error
+import type { AxiosError } from 'axios'
+
+interface ApiError {
+  code: string
+  message: string
+}
+
+function isApiError(error: unknown): error is AxiosError<ApiError> {
+  return axios.isAxiosError(error)
+}
+
+// En el hook:
+onError: (error: unknown) => {
+  if (isApiError(error)) {
+    const code = error.response?.data?.code
+    if (code === 'UPGRADE_REQUIRED') setIsUpgradeRequired(true)
+  }
+}
+
+// ❌ Castear sin narrowing
+onError: (error: any) => {
+  if (error.response.data.code === 'UPGRADE_REQUIRED') { ... }
+}
+```
+
+---
+
+## Tipos de retorno de hooks
+
+```typescript
+// ✅ Tipo de retorno explícito en hooks complejos
+interface UseCasesReturn {
+  cases: Case[]
+  urgentCases: Case[]
+  isLoading: boolean
+  error: unknown
+  filters: CaseFilters
+  setFilter: (filters: Partial<CaseFilters>) => void
+  canCreate: boolean
+  isUpgradeRequired: boolean
+  createCase: (dto: CreateCaseDto) => void
+}
+
+export function useCases(): UseCasesReturn { ... }
+
+// ✅ Inferencia está bien para hooks simples donde el retorno es obvio
+export function useToggle(initial = false) {
+  const [value, setValue] = useState(initial)
+  return [value, () => setValue(v => !v)] as const
+}
+```
+
+---
+
+## Enums vs tipos de unión
+
+Preferir tipos de unión sobre enums de TypeScript para valores del dominio:
+
+```typescript
+// ✅ Tipo de unión — más simple, compatible con JSON de la API
+export type CaseStatus = 'active' | 'archived' | 'closed'
+export type UserRole = 'owner' | 'abogado' | 'pasante'
+export type PlanType = 'free' | 'pro' | 'premium'
+
+// ❌ Enum de TypeScript — genera código JS extra, menos compatible
+enum CaseStatus { Active = 'active', Archived = 'archived' }
+```
+
+---
+
+## Ante la duda — preguntar antes de implementar
+
+- Necesitás usar `any` porque no encontrás el tipo correcto → preguntar
+- Necesitás usar `as` para forzar un tipo → preguntar, casi siempre hay una forma mejor
+- El tipo que necesitás no existe en `lib/types/` → preguntar antes de crearlo inline
+- No sabés si un tipo nuevo va en `lib/types/` o puede ser local → preguntar

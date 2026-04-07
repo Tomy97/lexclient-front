@@ -1,0 +1,119 @@
+---
+description: Reglas de comunicación con la API — Axios client centralizado
+globs: src/**/*.tsx, src/**/*.ts
+alwaysApply: true
+---
+
+# Reglas de API Client
+
+## Principio base
+
+Existe una única instancia de Axios en todo el proyecto: `src/lib/api-client.ts`.
+Ningún otro archivo crea instancias de Axios ni usa fetch nativo para llamar al backend.
+
+---
+
+## Reglas estrictas
+
+### Lo que NUNCA se hace
+- `axios.get(...)` directamente en un hook o componente
+- `new axios.create(...)` fuera de `src/lib/api-client.ts`
+- `fetch(process.env.NEXT_PUBLIC_API_URL + '/cases')` en cualquier parte
+- Headers de Authorization agregados manualmente en un hook o componente
+- El JWT leído desde localStorage o cookies manualmente — el interceptor lo maneja
+
+### Lo que SIEMPRE se hace
+- Importar el cliente desde `src/lib/api-client.ts`
+- Los api modules (casesApi, deadlinesApi, etc.) usan esa instancia
+- Los hooks usan los api modules — nunca el cliente directamente
+
+---
+
+## Estructura correcta
+
+```typescript
+// src/lib/api-client.ts — única instancia, nunca tocar desde afuera
+import axios from 'axios'
+
+const apiClient = axios.create({
+  baseURL: process.env.NEXT_PUBLIC_API_URL,
+})
+
+// Interceptor de request — agrega JWT automáticamente
+apiClient.interceptors.request.use((config) => {
+  const token = useSessionStore.getState().token
+  if (token) config.headers.Authorization = `Bearer ${token}`
+  return config
+})
+
+// Interceptor de response — 401 limpia sesión
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      useSessionStore.getState().clearSession()
+    }
+    return Promise.reject(error)
+  }
+)
+
+export default apiClient
+```
+
+```typescript
+// src/lib/api/cases.api.ts — módulo de API por dominio
+import apiClient from '@/lib/api-client'
+import type { Case, CreateCaseDto, CaseFilters } from '@/lib/types/case.types'
+
+export const casesApi = {
+  getAll: (filters: CaseFilters) =>
+    apiClient.get<Case[]>('/cases', { params: filters }).then(r => r.data),
+  getById: (id: string) =>
+    apiClient.get<Case>(`/cases/${id}`).then(r => r.data),
+  create: (dto: CreateCaseDto) =>
+    apiClient.post<Case>('/cases', dto).then(r => r.data),
+  update: (id: string, dto: Partial<CreateCaseDto>) =>
+    apiClient.patch<Case>(`/cases/${id}`, dto).then(r => r.data),
+  remove: (id: string) =>
+    apiClient.delete(`/cases/${id}`).then(r => r.data),
+}
+```
+
+```typescript
+// src/lib/hooks/useCases.ts — hook usa el api module, nunca apiClient directo
+import { casesApi } from '@/lib/api/cases.api'
+
+export function useCases() {
+  const { data } = useQuery({
+    queryKey: ['cases'],
+    queryFn: () => casesApi.getAll(filters), // ✅ api module
+    // queryFn: () => apiClient.get('/cases') ❌ cliente directo
+  })
+}
+```
+
+---
+
+## Manejo de errores de API
+
+Los errores específicos del negocio se identifican por el campo `code` en la respuesta:
+
+```typescript
+// Error con código de negocio
+// { status: 403, body: { code: 'UPGRADE_REQUIRED', message: '...' } }
+
+// ✅ Identificar por code, no por status solo
+const isUpgradeRequired = error?.response?.data?.code === 'UPGRADE_REQUIRED'
+
+// ❌ Identificar solo por status HTTP
+const isUpgradeRequired = error?.response?.status === 403
+```
+
+---
+
+## Ante la duda — preguntar antes de implementar
+
+- Necesitás hacer un request a un endpoint nuevo → preguntar si ya existe un api module para ese dominio
+- El api module no tiene el método que necesitás → preguntar antes de agregarlo
+- Necesitás pasar headers custom en un request específico → preguntar, casi siempre el interceptor ya lo cubre
+- Cualquier duda sobre si algo debería ir en el interceptor o en el api module → preguntar
