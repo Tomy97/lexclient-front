@@ -1,0 +1,51 @@
+{
+  "meta": {
+    "rootDescription": "Case and deadline management for law firms",
+    "loginTitle": "Sign in",
+    "loginDescription": "Sign in to LexClient",
+    "registerTitle": "Create your account",
+    "registerDescription": "Create your LexClient account"
+  },
+  "auth": {
+    "loginSubtitle": "Sign in to your workspace",
+    "email": "Email",
+    "password": "Password",
+    "forgotPassword": "Forgot password?",
+    "signIn": "Sign In",
+    "signingIn": "Signing in…",
+    "emailPlaceholder": "your.email@lawfirm.com",
+    "passwordPlaceholder": "Enter your password",
+    "noAccount": "Don't have an account?",
+    "signUp": "Sign up",
+    "legalPrefix": "By signing in, you agree to our",
+    "terms": "Terms of Service",
+    "legalAnd": "and",
+    "privacy": "Privacy Policy",
+    "validation": {
+      "emailInvalid": "Invalid email",
+      "passwordRequired": "Password is required",
+      "fullNameRequired": "Full name is required",
+      "passwordMin8": "Must be at least 8 characters"
+    },
+    "errors": {
+      "signInFailed": "Could not sign in",
+      "signUpFailed": "Could not create account"
+    },
+    "register": {
+      "subtitle": "Create your account",
+      "fullName": "Full Name",
+      "fullNamePlaceholder": "Dr. María González",
+      "passwordPlaceholder": "Create a strong password",
+      "passwordHint": "Must be at least 8 characters",
+      "continue": "Continue",
+      "submitting": "Creating account…",
+      "hasAccount": "Already have an account?",
+      "signInLink": "Sign in",
+      "legalPrefix": "By signing up, you agree to our",
+      "progressAriaLabel": "Registration progress"
+    }
+  },
+  "workspace": {
+    "placeholder": "Your workspace will load here soon."
+  }
+}

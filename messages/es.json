@@ -1,0 +1,51 @@
+{
+  "meta": {
+    "rootDescription": "Gestión de casos y vencimientos para estudios jurídicos",
+    "loginTitle": "Iniciar sesión",
+    "loginDescription": "Accedé a LexClient",
+    "registerTitle": "Crear cuenta",
+    "registerDescription": "Creá tu cuenta de LexClient"
+  },
+  "auth": {
+    "loginSubtitle": "Ingresá a tu espacio de trabajo",
+    "email": "Correo",
+    "password": "Contraseña",
+    "forgotPassword": "¿Olvidaste tu contraseña?",
+    "signIn": "Iniciar sesión",
+    "signingIn": "Entrando…",
+    "emailPlaceholder": "tu.correo@estudio.com",
+    "passwordPlaceholder": "Ingresá tu contraseña",
+    "noAccount": "¿No tenés cuenta?",
+    "signUp": "Registrate",
+    "legalPrefix": "Al iniciar sesión, aceptás nuestros",
+    "terms": "Términos del servicio",
+    "legalAnd": "y",
+    "privacy": "Política de privacidad",
+    "validation": {
+      "emailInvalid": "Correo inválido",
+      "passwordRequired": "La contraseña es obligatoria",
+      "fullNameRequired": "El nombre es obligatorio",
+      "passwordMin8": "Debe tener al menos 8 caracteres"
+    },
+    "errors": {
+      "signInFailed": "No se pudo iniciar sesión",
+      "signUpFailed": "No se pudo crear la cuenta"
+    },
+    "register": {
+      "subtitle": "Creá tu cuenta",
+      "fullName": "Nombre completo",
+      "fullNamePlaceholder": "Dra. María González",
+      "passwordPlaceholder": "Creá una contraseña segura",
+      "passwordHint": "Debe tener al menos 8 caracteres",
+      "continue": "Continuar",
+      "submitting": "Creando cuenta…",
+      "hasAccount": "¿Ya tenés cuenta?",
+      "signInLink": "Iniciar sesión",
+      "legalPrefix": "Al registrarte, aceptás nuestros",
+      "progressAriaLabel": "Progreso de registro"
+    }
+  },
+  "workspace": {
+    "placeholder": "Tu espacio de trabajo estará disponible pronto."
+  }
+}
